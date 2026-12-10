@@ -1,0 +1,5 @@
+Ski Adventure
+
+The player is a skier traveling down a mountain toward a lodge. Along the
+way, the skier navigates a crowded slope, races through slalom gates, and
+escapes an avalanche. The three challenges share a winter sports setting.

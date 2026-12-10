@@ -26,6 +26,7 @@ def level1():
     """Ski from the start flag to the finish without hitting a tree or rock."""
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    background = pygame.image.load(str(ASSET_DIR.parent.parent / "backgrounds" / "level1.png")).convert()
     pygame.display.set_caption("Ski Adventure - Level 1")
     clock = pygame.time.Clock()
     font = pygame.font.SysFont(None, 25)
@@ -40,8 +41,7 @@ def level1():
     start = pygame.Rect(130, 276, 48, 48)
     finish = pygame.Rect(710, 276, 48, 48)
     # The alternating barriers force a long slalom through the course.
-    obstacles = [
-    ]
+    obstacles = []
     # Each column has one gap: high, low, high, then low.
     styles = [(tree, 48), (rock, 40)]
     for column, gap in [(225, 110), (355, 470), (485, 110), (615, 470)]:
@@ -67,8 +67,16 @@ def level1():
                 running = False
 
         keys = pygame.key.get_pressed()
-        dx = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
-        dy = keys[pygame.K_DOWN] - keys[pygame.K_UP]
+        dx = 0
+        dy = 0
+        if keys[pygame.K_RIGHT]:
+            dx += 1
+        if keys[pygame.K_LEFT]:
+            dx -= 1
+        if keys[pygame.K_DOWN]:
+            dy += 1
+        if keys[pygame.K_UP]:
+            dy -= 1
         if dx and dy:
             dx *= 0.7071
             dy *= 0.7071
@@ -76,26 +84,30 @@ def level1():
         y = max(20, min(HEIGHT - 20, y + dy * 220 * dt))
         player.center = (round(x), round(y))
         hitbox = player.inflate(-14, -12)
-        riders = [snowboarder.get_rect(center=(round(xpos + 65 * math.sin(elapsed * speed + phase)), ypos))
-                  for xpos, ypos, speed, phase in [(315, 250, 1.0, 0.0),
-                                                   (445, 350, 0.8, 2.0),
-                                                   (575, 250, 1.1, 4.0)]]
+        riders = []
+        rider_positions = [(315, 250, 1.0, 0.0),
+                           (445, 350, 0.8, 2.0),
+                           (575, 250, 1.1, 4.0)]
+        for xpos, ypos, speed, phase in rider_positions:
+            rider_x = xpos + 65 * math.sin(elapsed * speed + phase)
+            rider = snowboarder.get_rect(center=(round(rider_x), ypos))
+            riders.append(rider)
 
         if hitbox.colliderect(start):
             started = True
         if started:
-            if any(hitbox.colliderect(rider.inflate(-12, -12)) for rider in riders):
-                running = False
+            for rider in riders:
+                if hitbox.colliderect(rider.inflate(-12, -12)):
+                    running = False
             for _, obstacle in obstacles:
                 if hitbox.colliderect(obstacle.inflate(-14, -12)):
                     running = False
                     break
-            else:
-                if running and hitbox.colliderect(finish):
-                    result = True
-                    running = False
+            if running and hitbox.colliderect(finish):
+                result = True
+                running = False
 
-        screen.fill((226, 241, 249))
+        screen.blit(background, (0, 0))
         screen.blit(start_flag, start)
         screen.blit(finish_flag, finish)
         for image, rect in obstacles:
@@ -103,8 +115,10 @@ def level1():
         for rider in riders:
             screen.blit(snowboarder, rider)
         screen.blit(skier, player)
-        message = ("Arrow keys: touch blue to start, red to finish"
-                   if not started else "Wind through the gaps; avoid snowboarders!")
+        if started:
+            message = "Get to the red flag. Avoid everything!"
+        else:
+            message = "Use arrows. Touch blue to start, red to finish."
         label = font.render(message, True, (27, 54, 78))
         screen.blit(label, (18, 12))
         pygame.display.flip()
@@ -120,7 +134,7 @@ if __name__ == "__main__":
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption("Level 1 result")
     font = pygame.font.SysFont(None, 42)
-    message = "Course complete!" if passed else "Course ended - try again!"
+    message = "You won!" if passed else "You lost. Try again!"
     screen.fill((226, 241, 249))
     label = font.render(message, True, (27, 54, 78))
     screen.blit(label, label.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
